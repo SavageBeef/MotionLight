@@ -1,0 +1,79 @@
+#include <Arduino.h>
+
+// Pin Configurations (Using const instead of regular int saves memory)
+const int LED_PIN = 13;  
+const int PIR_PIN = 7;   
+const int TRANSISTOR_PIN = 9;
+
+// Timing Constants (in milliseconds)
+const unsigned long LED_ON_DURATION = 30000;     // Keep LED/Transistor on for 30 seconds
+const unsigned long SERIAL_REPORT_INTERVAL = 10000; // Print heartbeat every 10 seconds
+
+// State Variables
+int lastPirState = LOW;
+bool ledActive = false;
+unsigned long ledStartTime = 0;
+unsigned long lastReportTime = 0;
+
+void setup() {
+  Serial.begin(9600); 
+  Serial.println("=========================================");
+  Serial.println(" Motion Detection System Initialized  ");
+  Serial.println("=========================================");
+  
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(PIR_PIN, INPUT);
+  pinMode(TRANSISTOR_PIN, OUTPUT);
+  
+  digitalWrite(LED_PIN, LOW);
+  digitalWrite(TRANSISTOR_PIN, LOW);
+}
+
+void loop() {
+  // Capture the current timestamp at the very start of the loop
+  unsigned long currentMillis = millis();
+  int currentPirState = digitalRead(PIR_PIN);
+
+  // Edge Detection (State Change Logic)
+  // Only trigger actions when the sensor transitions from LOW to HIGH or HIGH to LOW
+  if (currentPirState != lastPirState) {
+    if (currentPirState == HIGH) {
+      Serial.println("[EVENT] Motion Detected! Target acquired.");
+      digitalWrite(LED_PIN, HIGH);
+      digitalWrite(TRANSISTOR_PIN, HIGH);
+      ledActive = true;
+      ledStartTime = currentMillis; // Start/Reset the timer
+    } else {
+      Serial.println("[EVENT] Motion Stopped.");
+    }
+    // Update the last known state for the next iteration
+    lastPirState = currentPirState;
+  }
+
+  // Retrigger Logic
+  // If motion continues to be detected while the LED is already on, 
+  // continuously extend the timeout window.
+  if (currentPirState == HIGH && ledActive) {
+    ledStartTime = currentMillis; 
+  }
+
+  // Asynchronous Timeout Check
+  // Check if the LED is active AND if LED_ON_DURATION have passed since the last motion
+  if (ledActive && (currentMillis - ledStartTime >= LED_ON_DURATION)) {
+    digitalWrite(LED_PIN, LOW);
+    digitalWrite(TRANSISTOR_PIN, LOW);
+    ledActive = false;
+    Serial.println("[SYSTEM] Timeout reached. Turning off LED.");
+  }
+
+  // Non-Blocking Status Reporting
+  // Instead of flooding the Serial Monitor every loop, report periodically
+  if (currentMillis - lastReportTime >= SERIAL_REPORT_INTERVAL) {
+    Serial.print("[HEARTBEAT] PIR: ");
+    Serial.print(currentPirState == HIGH ? "ACTIVE" : "IDLE");
+    Serial.print(" | LED: ");
+    Serial.println(ledActive ? "ON" : "OFF");
+    
+    lastReportTime = currentMillis;
+  }
+}
