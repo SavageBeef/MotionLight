@@ -4,10 +4,16 @@
 const int LED_PIN = 13;  
 const int PIR_PIN = 7;   
 const int TRANSISTOR_PIN = 9;
+const int LDR_PIN = A0; // For daylight detection
 
 // Timing Constants (in milliseconds)
 const unsigned long LED_ON_DURATION = 30000;     // Keep LED/Transistor on for 30 seconds
 const unsigned long SERIAL_REPORT_INTERVAL = 10000; // Print heartbeat every 10 seconds
+
+// Daylight Calibration Constant
+// 0 = Pitch Black, 1023 = Blindingly Bright. 
+// 500 is a standard starting threshold for a moderately lit room.
+const int DAYLIGHT_THRESHOLD = 500;
 
 // State Variables
 int lastPirState = LOW;
@@ -18,12 +24,13 @@ unsigned long lastReportTime = 0;
 void setup() {
   Serial.begin(9600); 
   Serial.println("=========================================");
-  Serial.println(" Motion Detection System Initialized  ");
+  Serial.println("   Motion Detection System Initialized  ");
   Serial.println("=========================================");
   
   pinMode(LED_PIN, OUTPUT);
   pinMode(PIR_PIN, INPUT);
   pinMode(TRANSISTOR_PIN, OUTPUT);
+  pinMode(LDR_PIN, INPUT);
   
   digitalWrite(LED_PIN, LOW);
   digitalWrite(TRANSISTOR_PIN, LOW);
@@ -38,11 +45,22 @@ void loop() {
   // Only trigger actions when the sensor transitions from LOW to HIGH or HIGH to LOW
   if (currentPirState != lastPirState) {
     if (currentPirState == HIGH) {
-      Serial.println("[EVENT] Motion Detected! Target acquired.");
-      digitalWrite(LED_PIN, HIGH);
-      digitalWrite(TRANSISTOR_PIN, HIGH);
-      ledActive = true;
-      ledStartTime = currentMillis; // Start/Reset the timer
+      int currentLightLevel = analogRead(LDR_PIN);
+
+      if (currentLightLevel < DAYLIGHT_THRESHOLD) {
+        Serial.print("[EVENT] Motion Detected in the DARK (Light Level: ");
+        Serial.print(currentLightLevel);
+        Serial.println("). Activating output.");
+      
+        digitalWrite(LED_PIN, HIGH);
+        digitalWrite(TRANSISTOR_PIN, HIGH);
+        ledActive = true;
+        ledStartTime = currentMillis; // Start/Reset the timer
+      } else {
+        Serial.print("[EVENT] Motion Detected, but it is DAYLIGHT (Light Level: ");
+        Serial.print(currentLightLevel);
+        Serial.println("). Keeping output OFF.");
+      }
     } else {
       Serial.println("[EVENT] Motion Stopped.");
     }
@@ -63,16 +81,21 @@ void loop() {
     digitalWrite(LED_PIN, LOW);
     digitalWrite(TRANSISTOR_PIN, LOW);
     ledActive = false;
-    Serial.println("[SYSTEM] Timeout reached. Turning off LED.");
+    Serial.println("[SYSTEM] Timeout reached. Turning off output.");
   }
 
   // Non-Blocking Status Reporting
   // Instead of flooding the Serial Monitor every loop, report periodically
   if (currentMillis - lastReportTime >= SERIAL_REPORT_INTERVAL) {
+    int ambientLight = analogRead(LDR_PIN);
+
     Serial.print("[HEARTBEAT] PIR: ");
     Serial.print(currentPirState == HIGH ? "ACTIVE" : "IDLE");
-    Serial.print(" | LED: ");
-    Serial.println(ledActive ? "ON" : "OFF");
+    Serial.print(" | LED/Transistor: ");
+    Serial.print(ledActive ? "ON" : "OFF");
+    Serial.print(" | Ambient Light: ");
+    Serial.print(ambientLight);
+    Serial.println(ambientLight < DAYLIGHT_THRESHOLD ? " (DARK)": " (BRIGHT)");
     
     lastReportTime = currentMillis;
   }
