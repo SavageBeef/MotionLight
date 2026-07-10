@@ -7,8 +7,9 @@ const int TRANSISTOR_PIN = 9;
 const int LDR_PIN = A0; // For daylight detection
 
 // Timing Constants (in milliseconds)
-const unsigned long LED_ON_DURATION = 30000;     // Keep LED/Transistor on for 30 seconds
-const unsigned long SERIAL_REPORT_INTERVAL = 10000; // Print heartbeat every 10 seconds
+const unsigned long LED_ON_DURATION = 30000;     // Keep LED (via Transistor) on for 30 seconds
+const unsigned long SERIAL_REPORT_INTERVAL = 2000; // Print heartbeat every 2 seconds
+const unsigned long ONBOARD_LED_ON_DURATION = 250; // Only Blink onboard LED for 0.25 second when motion is first detected
 
 // Daylight Calibration Constant
 // 0 = Pitch Black, 1023 = Blindingly Bright. 
@@ -20,6 +21,7 @@ int lastPirState = LOW;
 bool ledActive = false;
 unsigned long ledStartTime = 0;
 unsigned long lastReportTime = 0;
+unsigned long onBoardLedStartTime = 0;
 
 void setup() {
   Serial.begin(9600); 
@@ -51,11 +53,12 @@ void loop() {
         Serial.print("[EVENT] Motion Detected in the DARK (Light Level: ");
         Serial.print(currentLightLevel);
         Serial.println("). Activating output.");
-      
+        
         digitalWrite(LED_PIN, HIGH);
         digitalWrite(TRANSISTOR_PIN, HIGH);
         ledActive = true;
         ledStartTime = currentMillis; // Start/Reset the timer
+        onBoardLedStartTime = currentMillis;
       } else {
         Serial.print("[EVENT] Motion Detected, but it is DAYLIGHT (Light Level: ");
         Serial.print(currentLightLevel);
@@ -78,10 +81,13 @@ void loop() {
   // Asynchronous Timeout Check
   // Check if the LED is active AND if LED_ON_DURATION have passed since the last motion
   if (ledActive && (currentMillis - ledStartTime >= LED_ON_DURATION)) {
-    digitalWrite(LED_PIN, LOW);
     digitalWrite(TRANSISTOR_PIN, LOW);
     ledActive = false;
     Serial.println("[SYSTEM] Timeout reached. Turning off output.");
+  }
+
+  if (currentMillis - onBoardLedStartTime >= ONBOARD_LED_ON_DURATION) {
+    digitalWrite(LED_PIN, LOW);
   }
 
   // Non-Blocking Status Reporting
