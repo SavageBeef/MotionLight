@@ -1,8 +1,9 @@
 #include <Arduino.h>
+#include <avr/sleep.h> // Built-in library to control the Arduino's sleep states
 
 // Pin Configurations (Using const instead of regular int saves memory)
 const int LED_PIN = 13;  
-const int PIR_PIN = 7;   
+const int PIR_PIN = 2; // Change to an interrupt-capable pin (2 or 3 on most Arduino boards)
 const int TRANSISTOR_PIN = 9;
 const int LDR_PIN = A0; // For daylight detection
 
@@ -23,6 +24,10 @@ unsigned long ledStartTime = 0;
 unsigned long lastReportTime = 0;
 unsigned long onBoardLedStartTime = 0;
 
+// Forward declarations
+void wakeUpRoutine(); // Hardware Interrupt Service Routine (ISR)
+void enterSleep();
+
 void setup() {
   Serial.begin(9600); 
   Serial.println("=========================================");
@@ -34,6 +39,9 @@ void setup() {
   pinMode(TRANSISTOR_PIN, OUTPUT);
   pinMode(LDR_PIN, INPUT);
   
+  // Trigger the wakeUpRoutine() function when the PIR_PIN goes HIGH (motion detected) before contiuning enterSleep() function. 
+  attachInterrupt(digitalPinToInterrupt(PIR_PIN), wakeUpRoutine, RISING); 
+
   digitalWrite(LED_PIN, LOW);
   digitalWrite(TRANSISTOR_PIN, LOW);
 }
@@ -105,4 +113,26 @@ void loop() {
     
     lastReportTime = currentMillis;
   }
+
+  // Go to sleep once the led has timed out and no motion is registered
+  if (!ledActive && digitalRead(PIR_PIN) == LOW) {
+    enterSleep();
+  }
+}
+
+// Tiny function that triggers the exact millisecond the PIR pin goes HIGH
+void wakeUpRoutine() {} // Does nothing, just a placeholder to satisfy the attachInterrupt() function.
+
+// Function to handle the safe transition into and out of sleep
+void enterSleep() {
+  Serial.println("[SYSTEM] Entering Idle Sleep Mode...");
+  Serial.flush(); // Forces data out of the serial buffer before the clock freezes
+  
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN); // Set the sleep type
+  sleep_enable(); // Enable the sleep safety bit
+  sleep_cpu();    // Arduino freezes right here and sleeps...
+  
+  // --- WAKES UP HERE ONCE MOTION IS DETECTED ---
+  sleep_disable(); // First order of business: turn off sleep mode safely
+  Serial.println("[SYSTEM] Wake event triggered!");
 }
