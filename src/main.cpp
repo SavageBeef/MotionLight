@@ -4,6 +4,7 @@
 // Pin Configurations (Using const instead of regular int saves memory)
 const int LED_PIN = 13;  
 const int PIR_PIN = 2; // Change to an interrupt-capable pin (2 or 3 on most Arduino boards)
+const int PIR2_PIN = 3; // Optional: Second PIR sensor for more coverage
 const int TRANSISTOR_PIN = 9;
 const int LDR_PIN = A0; // For daylight detection
 
@@ -19,6 +20,7 @@ const int DAYLIGHT_THRESHOLD = 500;
 
 // State Variables
 int lastPirState = LOW;
+int lastPir2State = LOW;
 bool ledActive = false;
 unsigned long ledStartTime = 0;
 unsigned long lastReportTime = 0;
@@ -36,11 +38,13 @@ void setup() {
   
   pinMode(LED_PIN, OUTPUT);
   pinMode(PIR_PIN, INPUT);
+  pinMode(PIR2_PIN, INPUT);
   pinMode(TRANSISTOR_PIN, OUTPUT);
   pinMode(LDR_PIN, INPUT);
   
   // Trigger the wakeUpRoutine() function when the PIR_PIN goes HIGH (motion detected) before contiuning enterSleep() function. 
   attachInterrupt(digitalPinToInterrupt(PIR_PIN), wakeUpRoutine, RISING); 
+  attachInterrupt(digitalPinToInterrupt(PIR2_PIN), wakeUpRoutine, RISING); 
 
   digitalWrite(LED_PIN, LOW);
   digitalWrite(TRANSISTOR_PIN, LOW);
@@ -50,11 +54,12 @@ void loop() {
   // Capture the current timestamp at the very start of the loop
   unsigned long currentMillis = millis();
   int currentPirState = digitalRead(PIR_PIN);
+  int currentPir2State = digitalRead(PIR2_PIN);
 
   // Edge Detection (State Change Logic)
   // Only trigger actions when the sensor transitions from LOW to HIGH or HIGH to LOW
-  if (currentPirState != lastPirState) {
-    if (currentPirState == HIGH) {
+  if ((currentPirState != lastPirState) || (currentPir2State != lastPir2State)) {
+    if (currentPirState == HIGH || currentPir2State == HIGH) {
       int currentLightLevel = analogRead(LDR_PIN);
 
       if (currentLightLevel < DAYLIGHT_THRESHOLD) {
@@ -77,12 +82,13 @@ void loop() {
     }
     // Update the last known state for the next iteration
     lastPirState = currentPirState;
+    lastPir2State = currentPir2State;
   }
 
   // Retrigger Logic
   // If motion continues to be detected while the LED is already on, 
   // continuously extend the timeout window.
-  if (currentPirState == HIGH && ledActive) {
+  if ((currentPirState == HIGH || currentPir2State == HIGH) && ledActive) {
     ledStartTime = currentMillis; 
   }
 
@@ -115,7 +121,7 @@ void loop() {
   }
 
   // Go to sleep once the led has timed out and no motion is registered
-  if (!ledActive && digitalRead(PIR_PIN) == LOW) {
+  if (!ledActive && digitalRead(PIR_PIN) == LOW && digitalRead(PIR2_PIN) == LOW) {
     enterSleep();
   }
 }
