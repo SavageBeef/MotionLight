@@ -1,6 +1,6 @@
 # Low-Power Asynchronous Motion Light Controller
 
-An elegant, interrupt-driven firmware architecture engineered for ultra-low-power deployment. Designed natively for the Arduino Uno/Nano architecture—and physically unified to scale directly to the ESP32 platform—this repository contains a non-blocking state machine that controls transistor load based on sensor motion and ambient daylight gating. This lighting system is ideal for indoor stairways, hallways, and other low-light residential applications.
+An elegant, interrupt-driven firmware architecture engineered for ultra-low-power deployment. Designed natively for the Arduino Uno/Nano architecture, and physically unified to scale directly to the ESP32 platform, this repository contains a non-blocking state machine that controls transistor load based on sensor motion and ambient daylight gating. This lighting system is ideal for indoor stairways, hallways, and other low-light residential applications.
 
 ---
 
@@ -33,6 +33,8 @@ An elegant, interrupt-driven firmware architecture engineered for ultra-low-powe
 
 > [!NOTE] 
 >The LED light is a standalone device that essentially consists of the represented components and a two-AA battery holder system wired in series to provide 3V. I originally intended to keep the LED light on its own independent power supply, which was the primary reason for modifying the device with a PN2222A NPN transistor, but ultimately ended up wiring the positive terminal directly to the Arduino's 3.3V rail. Additionally, the device features an integrated hardware power button (permanently kept in the "ON" state) which was omitted from the schematic.
+
+---
 
 ## 🛠️ Hardware Mapping
 
@@ -110,6 +112,8 @@ In this configuration, the un-terminated pins act as microscopic antennas—pick
 ## 🔧 Deployment Settings
 
 For optimal power profiling on standalone deployments, swap your primary development board for an **Arduino Pro Mini (3.3V)** or a bare **ATmega328P IC** circuit. Removing peripheral board burdens (like integrated USB-to-Serial chips and always-on power LEDs) allows the deep sleep command (`SLEEP_MODE_PWR_DOWN`) to successfully plummet your current consumption into the microamp range—extending standard 18650 battery runtime from days to months.
+
+---
 
 ## 🚧 Future Development / To-Do List
 
