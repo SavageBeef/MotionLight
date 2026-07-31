@@ -15,7 +15,7 @@ const unsigned long ONBOARD_LED_ON_DURATION = 250; // Only Blink onboard LED for
 // Daylight Calibration Constant
 // 0 = Pitch Black, 1023 = Blindingly Bright. 
 // 500 is a standard starting threshold for a moderately lit room.
-const int DAYLIGHT_THRESHOLD = 500;
+const int DAYLIGHT_THRESHOLD = 700;
 
 // State Variables
 int lastPirState = LOW;
