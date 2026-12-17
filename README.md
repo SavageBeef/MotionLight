@@ -16,7 +16,11 @@ An elegant, interrupt-driven firmware architecture engineered for ultra-low-powe
 
 ## 🛠️ Schematic Diagram
 
+### 💡 DC Light Source
 ![Schematic Diagram](doc/Schematic_schem.png)
+
+### 💡 AC Light Source
+![Schematic Diagram 2](doc/Schematic_schem2.png)
 
 ### 📋 Components List
 
@@ -24,15 +28,19 @@ An elegant, interrupt-driven firmware architecture engineered for ultra-low-powe
 | :--- | :--- |
 | **Arduino Uno R3** (Microcontroller) | ElEGOO UNO R3 |
 | **HC-SR501** (Sensor) | HC-SR501 Passive Infrared Sensor |
-| **LED1 - LED3 & R3** (Diode) | LED Light |
+| **LED1** (Diode) | Feliz Navidad 100 Lineal Led 360 Multicolor|
+| **D1** (Diode) | Diode Rectifier |
 | **Q1** (Transistor) | PN 2222A NPN Transistor |
 | **R1** (Resistor) | Photoresistor |
 | **R2** (Resistor) | 10K Ohm Resistor |
-| **R4** (Resistor) | 220 Ohm Resistor |
+| **R3** (Resistor) | 1K Ohm Resistor |
+| **R4** (Resistor) | 10K Ohm Resistor |
+| **U1** (Relay) | Songle SRD-05VDC-SL-C Relay |
 | **V1** (Voltage) | 9V Power Adapter |
-
-> [!NOTE] 
->The LED light is a standalone device that essentially consists of the represented components and a two-AA battery holder system wired in series to provide 3V. I originally intended to keep the LED light on its own independent power supply, which was the primary reason for modifying the device with a PN2222A NPN transistor, but ultimately ended up wiring the positive terminal directly to the Arduino's 3.3V rail. Additionally, the device features an integrated hardware power button (permanently kept in the "ON" state) which was omitted from the schematic.
+| **V2** (Voltage) | AC Power |
+| **C1** (Capacitor) | 100uF 50V Electrolytic Capacitor |
+| **C2** (Capacitor) | 100uF 50V Electrolytic Capacitor |
+| **C3** (Capacitor) | 104pF Ceramic Capacitor |
 
 ---
 
