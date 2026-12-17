@@ -38,9 +38,48 @@ An elegant, interrupt-driven firmware architecture engineered for ultra-low-powe
 | **U1** (Relay) | Songle SRD-05VDC-SL-C Relay |
 | **V1** (Voltage) | 9V Power Adapter |
 | **V2** (Voltage) | AC Power |
-| **C1** (Capacitor) | 100uF 50V Electrolytic Capacitor |
-| **C2** (Capacitor) | 100uF 50V Electrolytic Capacitor |
+| **C1 & C2** (Capacitor) | 100uF 50V Electrolytic Capacitor |
 | **C3** (Capacitor) | 104pF Ceramic Capacitor |
+
+## 🎄 Merry Christmas 100-LED 360-degree Multicolor String Lights (LED1)
+
+The 100-LED Lights controller default mode is "Combination" (Mode 1). Because these inexpensive 8-function string light controllers lack a non-volatile memory chip, every time the relay cuts the AC power, the tiny microcontroller inside the lights' inline button box loses power completely. When your relay turns the power back on, the controller resets to **Mode 1 (Combination)**, which cycles through all the flashing and fading patterns automatically. For this project, **Mode 8 (Steady On)** is more suitable for the task. As you will see below, This board is a direct high-voltage AC-to-DC rectifier controller (with no isolation transformer) that uses an `MB10F` bridge rectifier and an `806B` controller chip to switch two alternating LED channels (1 and 2) against a shared positive rail (0). This means the entire board sits at full rectified mains voltage (~110V–120V DC).
+
+### LED Controller Board (`MC220 XYQ`) — Pad & Trace Map
+
+#### Top-Right to Bottom-Right Pad Layout
+
+```text
+  [1st Pad - Top Right]   ───► AC Line 1    ──► MB10F (~) Pin
+  [2nd Pad Down]          ───► AC Line 2    ──► MB10F (~) Pin
+
+  [3rd Pad Down: '0']     ───► Channel 1 (-) ──► 806B Top-Right Pin (Switched Negative)
+  [4th Pad Down: '1']     ───► Channel 2 (-) ──► 806B Middle-Right Pin (Switched Negative)
+  [5th Pad - Bottom: '2'] ───► Common (+)    ──► MB10F (+) Leg (Always-On Positive)
+```
+
+### Internal IC Reference (`MB10F` & `806B` SOT23-6)
+
+```text
+       MB10F (Bridge Rectifier)               806B (LED Controller IC - SOT23-6)
+      ┌────────────────────────┐            ┌────────────────────────────────────┐
+  (~) ┤ Top-Left   │ Top-Right ├ (~)   (-)  ┤      Top-Left   │  Top-Right       ├ Ch 1 ('0')
+  (+) ┤ Bottom-Left│ Bot-Right ├ (-)   (?)  ┤     Middle-Left │  Middle-Right    ├ Ch 2 ('1')
+      └────────────────────────┘       (?)  ┤     Bottom-Left │  Bottom-Right    ├ (?)
+                                            └────────────────────────────────────┘
+```
+
+* **Unverified `806B` Pins (`?`):** One pin connects to the `205`/`154` resistor dropper network to provide low-voltage chip power (`VDD`), while the remaining two pins are typically an unused mode-select/button input and an unconnected (`NC`) pin.
+
+#### "Steady On" Bypass Modification
+To bypass the `806B` controller IC and force all 100 LEDs into permanent **Steady On** mode when AC power is applied:
+
+* **Jumper Connection:** `MB10F (-)` (or `806B` Top-Left Pin) ──► `3rd Pad ('0')` ──► `4th Pad ('1')`
+* **Leave Untouched:** `Bottom Pad ('2')` (Common Positive `+`)
+
+| Before | After |
+| :---: | :---: |
+| <img alt="Photo_Led_Controller_circuit" src="doc/Led_controller_circuit.jpg" /> |<img alt="Photo_Led_Controller_circuit_modified" src="doc/Led_controller_circuit_modified.jpg" /> |
 
 ---
 
